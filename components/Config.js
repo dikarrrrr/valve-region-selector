@@ -76,6 +76,7 @@ module.exports = class Config {
 			let parsed = VDF.parse(fs.readFileSync(config).toString());
 			let objPath = this.getConfigWebsocketsObjectPath(parsed);
 			if (!objPath) {
+				console.warn("saveConfigWebsockets: Could not resolve config websockets path");
 				return false;
 			}
 
@@ -84,6 +85,7 @@ module.exports = class Config {
 			this.backupCMSockets = backupCMSockets;
 			return this.backupCMSockets || false;
 		} catch (err) {
+			console.error("saveConfigWebsockets: Failed to read/parse config:", err);
 			return false;
 		}
 	}
@@ -98,6 +100,7 @@ module.exports = class Config {
 			let parsed = VDF.parse(fs.readFileSync(config).toString());
 			let objPath = this.getConfigWebsocketsObjectPath(parsed);
 			if (!objPath) {
+				console.warn("overrideConfigWebsockets: Could not resolve config websockets path");
 				return false;
 			}
 
@@ -114,6 +117,7 @@ module.exports = class Config {
 			fs.writeFileSync(config, VDF.stringify(parsed, true));
 			return true;
 		} catch (err) {
+			console.error("overrideConfigWebsockets: Failed to override config:", err);
 			return false;
 		}
 	}
@@ -128,6 +132,7 @@ module.exports = class Config {
 			let parsed = VDF.parse(fs.readFileSync(config).toString());
 			let objPath = this.getConfigWebsocketsObjectPath(parsed);
 			if (!objPath) {
+				console.warn("restoreConfigWebsockets: Could not resolve config websockets path");
 				return false;
 			}
 
@@ -150,6 +155,7 @@ module.exports = class Config {
 			fs.writeFileSync(config, VDF.stringify(parsed, true));
 			return true;
 		} catch (err) {
+			console.error("restoreConfigWebsockets: Failed to restore config:", err);
 			return false;
 		}
 	}

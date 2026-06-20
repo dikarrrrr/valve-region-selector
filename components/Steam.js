@@ -87,6 +87,9 @@ module.exports = class Steam {
 
 			cb();
 		});
+		this.steamProcess.on("error", (err) => {
+			console.error("Failed to start Steam process:", err);
+		});
 	}
 
 	SocketPing() {
@@ -100,7 +103,9 @@ module.exports = class Steam {
 				let json = undefined;
 				try {
 					json = JSON.parse(body);
-				} catch { }
+				} catch (parseErr) {
+					console.error("SocketPing: Failed to parse CM list response:", parseErr);
+				}
 
 				if (!json) {
 					let e = new Error("Received invalid body");
@@ -140,7 +145,7 @@ module.exports = class Steam {
 							res(parseInt(_res.headers["x-steam-cmload"]) || Number.MAX_SAFE_INTEGER);
 						});
 					}).catch((err) => {
-						console.error(err);
+						console.error("SocketPing: CM " + cm + " ping failed:", err.message || err);
 					});
 
 					if (!ping) {

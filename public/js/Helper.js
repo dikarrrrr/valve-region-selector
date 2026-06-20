@@ -5,6 +5,7 @@ var Helper = (function () {
 				return res.json();
 			}).then((json) => {
 				if (json.success !== 1 || !json.pops) {
+					console.warn("FetchSDR: No pops data for appid " + appid + " (success=" + json.success + ")");
 					resolve({
 						appid: appid,
 						pops: {}
@@ -16,6 +17,7 @@ var Helper = (function () {
 					});
 				}
 			}).catch((err) => {
+				console.error("FetchSDR: Failed to fetch SDR config for appid " + appid + ":", err);
 				resolve({
 					appid: appid,
 					pops: {}

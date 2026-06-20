@@ -111,7 +111,7 @@ module.exports = class Modifier {
 			gcHeader = gcHeader;
 			gcBody = modified;
 		} catch (err) {
-			console.error(err);
+			console.error("Modifier.run: Failed to decode/modify ping protobuf (appid=" + body.appid + ", msgtype=" + gcMsgType + "):", err);
 
 			// If something goes wrong return unmodified
 			return false;
@@ -162,7 +162,7 @@ function decodeMulti(body) {
 			let _p = await new Promise((res, rej) => {
 				Zlib.gunzip(payload, (err, unzipped) => {
 					if (err) {
-						// Panic
+						console.error("decodeMulti: Failed to gunzip multi-packet payload:", err);
 						rej(err);
 						return;
 					}

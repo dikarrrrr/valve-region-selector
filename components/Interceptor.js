@@ -62,7 +62,9 @@ module.exports = class Interceptor extends Events {
 				// Kill all steam processes and restart it
 				await this.steam.KillSteam();
 				await this.steam.StartSteam(steamPath.raw, true, () => {
-					this.stop(true).catch(() => { });
+					this.stop(true).catch((err) => {
+						console.error("Failed to stop interceptor after Steam exit:", err);
+					});
 					abortCB();
 				});
 
@@ -144,7 +146,14 @@ module.exports = class Interceptor extends Events {
 				}
 
 				// Client -> Server
-				let modified = await ConnectionHelper.HandleNetMessage(data, this.pingData);
+				let modified;
+				try {
+					modified = await ConnectionHelper.HandleNetMessage(data, this.pingData);
+				} catch (err) {
+					console.error("Failed to handle client->server message:", err);
+					modified = false;
+				}
+
 				if (Array.isArray(modified)) {
 					for (let mod of modified) {
 						this.serverSocket.send(mod || data);
@@ -171,7 +180,7 @@ module.exports = class Interceptor extends Events {
 				button: false
 			});
 			let goodCM = await this.steam.SocketPing().catch((err) => {
-				console.error(err);
+				console.error("SocketPing failed:", err);
 			});
 			if (!goodCM) {
 				this.stop();

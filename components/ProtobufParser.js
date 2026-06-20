@@ -37,6 +37,7 @@ function Protos(protos, ignoreErrors = true) {
 				if (!ignoreErrors) {
 					throw err;
 				}
+				console.warn("ProtobufParser: Failed to load proto file \"" + path.basename(file) + "\":", err.message);
 			};
 		}
 

@@ -67,7 +67,9 @@ function createWindow() {
 					}
 
 					clipboard.writeText(detailText);
-				}).catch(() => { });
+				}).catch((err) => {
+					console.error("Failed to show About dialog:", err);
+				});
 			}
 		}
 	];
@@ -221,7 +223,9 @@ function createWindow() {
 					}
 
 					shell.openExternal("https://github.com/BeepIsla/valve-region-selector/releases/latest");
-				}).catch(() => { });
+				}).catch((err) => {
+					console.error("Failed to show update dialog:", err);
+				});
 			}
 		}).catch((err) => {
 			if (typeof err === "string") {
@@ -230,14 +234,18 @@ function createWindow() {
 					buttons: ["Close"],
 					title: "Error",
 					detail: err
-				}).catch(() => { });
+				}).catch((dialogErr) => {
+					console.error("Failed to show error dialog:", dialogErr);
+				});
 			} else {
 				dialog.showMessageBox({
 					type: "error",
 					buttons: ["Close"],
 					title: "Error",
 					detail: err.message || err.code || err.toString()
-				}).catch(() => { });
+				}).catch((dialogErr) => {
+					console.error("Failed to show error dialog:", dialogErr);
+				});
 			}
 		});
 	});
@@ -246,7 +254,9 @@ function createWindow() {
 app.on("ready", createWindow);
 
 app.on("window-all-closed", async () => {
-	await interceptor.stop().catch(() => { });
+	await interceptor.stop().catch((err) => {
+		console.error("Failed to stop interceptor during window-all-closed:", err);
+	});
 	interceptor.config.restoreConfigWebsockets();
 
 	if (process.platform === "darwin") {
@@ -295,7 +305,9 @@ ipcMain.on("toggle", async (ev, args) => {
 			title: "Next Step",
 			message: "You will now be required to select your \"" + (isLinux ? "Steam.sh" : "Steam.exe") + "\" " + (isLinux ? "file" : "") + " in your Steam installation path.",
 			detail: "Do not select any shortcuts, select the \"" + (isLinux ? "Steam.sh" : "Steam.exe") + "\" " + (isLinux ? "file" : "") + " out of your Steam installation folder."
-		}).catch(() => { });
+		}).catch((err) => {
+			console.error("Failed to show Steam path dialog:", err);
+		});
 
 		await interceptor.start(mainWindow, async () => {
 			mainWindow.webContents.send("status", {
@@ -303,7 +315,9 @@ ipcMain.on("toggle", async (ev, args) => {
 				button: false
 			});
 
-			await interceptor.stop(false, true).catch(() => { });
+			await interceptor.stop(false, true).catch((err) => {
+				console.error("Failed to stop interceptor during abort:", err);
+			});
 			interceptor.config.restoreConfigWebsockets();
 
 			mainWindow.webContents.send("status", {

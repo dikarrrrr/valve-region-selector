@@ -142,7 +142,7 @@ var Settings = (function () {
 	let _ShowToast = function (html, seconds) {
 		let toast = $.snackbar({
 			content: html,
-			htmlAllowed: true,
+			htmlAllowed: false,
 			timeout: seconds,
 			onClose: () => {
 				// Wait for fadeout to finish (500ms, another 500ms for good measure)

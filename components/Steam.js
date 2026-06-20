@@ -124,8 +124,7 @@ module.exports = class Steam {
 					let ping = await new Promise((res, rej) => {
 						request({
 							url: "https://" + cm + "/cmping/",
-							timeout: 700,
-							rejectUnauthorized: false
+							timeout: 700
 						}, (err, _res, body) => {
 							if (err) {
 								rej(err);

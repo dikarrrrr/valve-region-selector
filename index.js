@@ -126,7 +126,9 @@ function createWindow() {
 		width: 770 + 16,
 		height: 650 + 58,
 		webPreferences: {
-			preload: path.join(__dirname, "public", "js", "preload.js")
+			preload: path.join(__dirname, "public", "js", "preload.js"),
+			contextIsolation: true,
+			nodeIntegration: false
 		},
 		show: false,
 		resizable: false,
@@ -340,7 +342,17 @@ ipcMain.on("pings", (ev, args) => {
 });
 
 ipcMain.on("openExternal", (ev, args) => {
-	shell.openExternal(args.url);
+	if (typeof args.url !== "string") {
+		return;
+	}
+	try {
+		let parsed = new URL(args.url);
+		if (parsed.protocol === "https:" || parsed.protocol === "http:") {
+			shell.openExternal(args.url);
+		}
+	} catch (e) {
+		// Ignore malformed URLs
+	}
 });
 
 process.on("unhandledRejection", (reason, promise) => {

@@ -3,6 +3,28 @@ const path = require("path");
 const os = require("os");
 const fs = require("fs");
 const VDF = require("simple-vdf");
+
+function getNestedProperty(obj, keys) {
+	let current = obj;
+	for (const key of keys) {
+		if (current == null || typeof current !== "object") {
+			return undefined;
+		}
+		current = current[key];
+	}
+	return current;
+}
+
+function setNestedProperty(obj, keys, value) {
+	let current = obj;
+	for (let i = 0; i < keys.length - 1; i++) {
+		if (current[keys[i]] == null || typeof current[keys[i]] !== "object") {
+			current[keys[i]] = {};
+		}
+		current = current[keys[i]];
+	}
+	current[keys[keys.length - 1]] = value;
+}
 const hardcodedCMs = [
 	"CM01-FRA.cm.steampowered.com:27021", "cm4-fra1.cm.steampowered.com:443", "CM03-FRA.cm.steampowered.com:27020",
 	"cm4-fra1.cm.steampowered.com:27020", "CM01-FRA.cm.steampowered.com:443", "CM01-FRA.cm.steampowered.com:27020",
@@ -79,7 +101,7 @@ module.exports = class Config {
 				return false;
 			}
 
-			let backupCMSockets = eval("parsed[\"" + objPath.join("\"][\"") + "\"]");
+			let backupCMSockets = getNestedProperty(parsed, objPath);
 
 			this.backupCMSockets = backupCMSockets;
 			return this.backupCMSockets || false;
@@ -101,15 +123,14 @@ module.exports = class Config {
 				return false;
 			}
 
-			let cmSockets = eval("parsed[\"" + objPath.join("\"][\"") + "\"]");
-			cmSockets = {
+			let cmSockets = {
 				["127.0.0.1:" + port]: {
 					LastLoadValue: 0,
 					LastPingTimestamp: Math.round(Date.now() / 1000),
 					LastPingValue: 10
 				}
 			};
-			eval("parsed[\"" + objPath.join("\"][\"") + "\"] = " + JSON.stringify(cmSockets));
+			setNestedProperty(parsed, objPath, cmSockets);
 
 			fs.writeFileSync(config, VDF.stringify(parsed, true));
 			return true;
@@ -145,7 +166,7 @@ module.exports = class Config {
 				}
 			}
 
-			eval("parsed[\"" + objPath.join("\"][\"") + "\"] = " + JSON.stringify(this.backupCMSockets));
+			setNestedProperty(parsed, objPath, this.backupCMSockets);
 
 			fs.writeFileSync(config, VDF.stringify(parsed, true));
 			return true;

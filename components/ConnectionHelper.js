@@ -7,9 +7,7 @@ const ProtobufFuncs = {
 	[EMsg.ClientFromGC]: Protobufs.Protos.steam.CMsgGCClient
 }
 const Modifier = require("./Modifier.js");
-
-const PROTO_MASK = 0x80000000;
-const JOBID_NONE = "18446744073709551615";
+const { PROTO_MASK, JOBID_NONE } = require("./constants.js");
 
 module.exports = class ConnectionHelper {
 	static HandleNetMessage(buffer, pingData) {

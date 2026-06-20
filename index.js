@@ -4,6 +4,7 @@ const path = require("path");
 const url = require("url");
 const request = require("request");
 const Interceptor = require("./components/Interceptor.js");
+const { isLinux, isDebugging } = require("./components/constants.js");
 
 // Force single instance
 let singleInstance = app.requestSingleInstanceLock();
@@ -17,8 +18,6 @@ let tray = null;
 let interceptor = new Interceptor();
 let startupCpuUsage = process.cpuUsage();
 let startupTimestamp = Date.now();
-let isDebugging = process.argv[0].endsWith("electron.exe");
-let isLinux = !["win32", "darwin"].includes(process.platform);
 let showedHiddenNotification = false;
 let isQuitting = false;
 
@@ -274,6 +273,21 @@ app.on("second-instance", (ev, argv, dir) => {
 	}
 });
 
+async function stopAndRestore() {
+	mainWindow.webContents.send("status", {
+		message: "Stopping...",
+		button: false
+	});
+
+	await interceptor.stop(false, true).catch(() => { });
+	interceptor.config.restoreConfigWebsockets();
+
+	mainWindow.webContents.send("status", {
+		message: "Waiting",
+		button: true
+	});
+}
+
 ipcMain.on("toggle", async (ev, args) => {
 	if (!mainWindow) {
 		return;
@@ -298,36 +312,14 @@ ipcMain.on("toggle", async (ev, args) => {
 		}).catch(() => { });
 
 		await interceptor.start(mainWindow, async () => {
-			mainWindow.webContents.send("status", {
-				message: "Stopping...",
-				button: false
-			});
-
-			await interceptor.stop(false, true).catch(() => { });
-			interceptor.config.restoreConfigWebsockets();
-
-			mainWindow.webContents.send("status", {
-				message: "Waiting",
-				button: true
-			});
+			await stopAndRestore();
 
 			mainWindow.webContents.send("toggle", {
 				canceled: true
 			});
 		});
 	} else {
-		mainWindow.webContents.send("status", {
-			message: "Stopping...",
-			button: false
-		});
-
-		await interceptor.stop(false, true);
-		interceptor.config.restoreConfigWebsockets();
-
-		mainWindow.webContents.send("status", {
-			message: "Waiting",
-			button: true
-		});
+		await stopAndRestore();
 	}
 });
 

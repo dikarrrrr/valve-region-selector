@@ -2,9 +2,7 @@ const Zlib = require("zlib");
 const ByteBuffer = require("bytebuffer");
 const EMsg = require("./EMsg.js");
 const Protobufs = require("./Protobufs.js");
-const JOBID_NONE = "18446744073709551615";
-const PROTO_MASK = 0x80000000;
-const isDebugging = process.argv.join(" ").includes("--inspect");
+const { PROTO_MASK, JOBID_NONE, isDebugging } = require("./constants.js");
 
 module.exports = class Modifier {
 	static async run(header, body, pingData) {

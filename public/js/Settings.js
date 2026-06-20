@@ -110,17 +110,7 @@ var Settings = (function () {
 
 			for (let ping of _configs[configName][appid]) {
 				let div = game.find("#" + appid + "_" + ping.sdr);
-				let checkbox = div.find(".custom-checkbox > input.custom-control-input");
-				let slider = div.find("input.slider");
-				let input = div.find("#input > input.form-control");
-
-				checkbox.attr("data-mode", ping.mode);
-				div.toggleClass("indeterminate", ping.mode == "2");
-				div.toggleClass("disabled", ping.mode == "0");
-				div.toggleClass("enabled", ping.mode == "1");
-
-				slider.val(ping.ping);
-				input.val(ping.ping);
+				Helper.ApplySliderState(div, ping.mode, ping.ping);
 			}
 		}
 
@@ -159,31 +149,13 @@ var Settings = (function () {
 	};
 
 	let _GetCurrentConfig = function () {
-		let games = $("#game-tabs-container > div > div").toArray();
-		let obj = {};
-		for (let game of games) {
-			if (!game.id) {
-				continue;
-			}
-
-			let parts = game.id.split("_");
-			let appID = parts[0];
-			let sdr = parts[1];
-			let ping = $(game).find("input.slider").val();
-			let mode = $(game).find(".custom-checkbox > input").attr("data-mode");
-
-			if (!obj[appID]) {
-				obj[appID] = [];
-			}
-
-			obj[appID].push({
-				sdr: sdr,
-				ping: ping,
-				mode: mode
-			});
-		}
-
-		return obj;
+		return Helper.IterateGameElements(function (data) {
+			return {
+				sdr: data.sdr,
+				ping: data.ping,
+				mode: data.mode
+			};
+		});
 	};
 
 	let _SwitchFixedNames = function () {

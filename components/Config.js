@@ -3,6 +3,7 @@ const path = require("path");
 const os = require("os");
 const fs = require("fs");
 const VDF = require("simple-vdf");
+const { isLinux } = require("./constants.js");
 const hardcodedCMs = [
 	"CM01-FRA.cm.steampowered.com:27021", "cm4-fra1.cm.steampowered.com:443", "CM03-FRA.cm.steampowered.com:27020",
 	"cm4-fra1.cm.steampowered.com:27020", "CM01-FRA.cm.steampowered.com:443", "CM01-FRA.cm.steampowered.com:27020",
@@ -12,7 +13,6 @@ const hardcodedCMs = [
 	"cm3-sto1.cm.steampowered.com:27020", "CM02-LUX.cm.steampowered.com:27020", "cm4-sto1.cm.steampowered.com:27020",
 	"cm4-sto1.cm.steampowered.com:443", "cm4-sto1.cm.steampowered.com:27021"
 ];
-const isLinux = !["win32", "darwin"].includes(process.platform);
 
 module.exports = class Config {
 	constructor() {
@@ -66,7 +66,7 @@ module.exports = class Config {
 		return outPath;
 	}
 
-	saveConfigWebsockets() {
+	_withParsedConfig(callback) {
 		let config = this.configPath;
 		if (!config || !fs.existsSync(config)) {
 			return false;
@@ -79,58 +79,53 @@ module.exports = class Config {
 				return false;
 			}
 
-			let backupCMSockets = eval("parsed[\"" + objPath.join("\"][\"") + "\"]");
-
-			this.backupCMSockets = backupCMSockets;
-			return this.backupCMSockets || false;
+			return callback(parsed, objPath, config);
 		} catch (err) {
 			return false;
 		}
 	}
 
-	overrideConfigWebsockets(port) {
-		let config = this.configPath;
-		if (!config || !fs.existsSync(config)) {
-			return false;
+	_getNestedValue(obj, pathArr) {
+		let current = obj;
+		for (let key of pathArr) {
+			current = current[key];
 		}
+		return current;
+	}
 
-		try {
-			let parsed = VDF.parse(fs.readFileSync(config).toString());
-			let objPath = this.getConfigWebsocketsObjectPath(parsed);
-			if (!objPath) {
-				return false;
-			}
+	_setNestedValue(obj, pathArr, value) {
+		let current = obj;
+		for (let i = 0; i < pathArr.length - 1; i++) {
+			current = current[pathArr[i]];
+		}
+		current[pathArr[pathArr.length - 1]] = value;
+	}
 
-			let cmSockets = eval("parsed[\"" + objPath.join("\"][\"") + "\"]");
-			cmSockets = {
+	saveConfigWebsockets() {
+		return this._withParsedConfig((parsed, objPath) => {
+			this.backupCMSockets = this._getNestedValue(parsed, objPath);
+			return this.backupCMSockets || false;
+		});
+	}
+
+	overrideConfigWebsockets(port) {
+		return this._withParsedConfig((parsed, objPath, configFile) => {
+			let cmSockets = {
 				["127.0.0.1:" + port]: {
 					LastLoadValue: 0,
 					LastPingTimestamp: Math.round(Date.now() / 1000),
 					LastPingValue: 10
 				}
 			};
-			eval("parsed[\"" + objPath.join("\"][\"") + "\"] = " + JSON.stringify(cmSockets));
+			this._setNestedValue(parsed, objPath, cmSockets);
 
-			fs.writeFileSync(config, VDF.stringify(parsed, true));
+			fs.writeFileSync(configFile, VDF.stringify(parsed, true));
 			return true;
-		} catch (err) {
-			return false;
-		}
+		});
 	}
 
 	restoreConfigWebsockets() {
-		let config = this.configPath;
-		if (!config || !fs.existsSync(config)) {
-			return false;
-		}
-
-		try {
-			let parsed = VDF.parse(fs.readFileSync(config).toString());
-			let objPath = this.getConfigWebsocketsObjectPath(parsed);
-			if (!objPath) {
-				return false;
-			}
-
+		return this._withParsedConfig((parsed, objPath, configFile) => {
 			// Ensure we always write at least some CM sockets and not only one
 			// If there is only one its most likely our 127.0.0.1 one which we dont want to write
 			if (this.backupCMSockets.length <= 1) {
@@ -145,13 +140,11 @@ module.exports = class Config {
 				}
 			}
 
-			eval("parsed[\"" + objPath.join("\"][\"") + "\"] = " + JSON.stringify(this.backupCMSockets));
+			this._setNestedValue(parsed, objPath, this.backupCMSockets);
 
-			fs.writeFileSync(config, VDF.stringify(parsed, true));
+			fs.writeFileSync(configFile, VDF.stringify(parsed, true));
 			return true;
-		} catch (err) {
-			return false;
-		}
+		});
 	}
 
 	findSteamPath(mainWindow) {

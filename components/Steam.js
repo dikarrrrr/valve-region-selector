@@ -1,7 +1,7 @@
 const ps = require("ps-node");
 const childProcess = require("child_process");
 const request = require("request");
-const isLinux = !["win32", "darwin"].includes(process.platform);
+const { isLinux } = require("./constants.js");
 
 module.exports = class Steam {
 	constructor() {

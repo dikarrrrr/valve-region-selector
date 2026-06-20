@@ -7,7 +7,7 @@ const detect = require("detect-port");
 const Config = require("./Config.js");
 const Steam = require("./Steam.js");
 const ConnectionHelper = require("./ConnectionHelper.js");
-const isDebugging = process.argv.join(" ").includes("--inspect");
+const { isDebugging, PROTO_MASK } = require("./constants.js");
 
 module.exports = class Interceptor extends Events {
 	constructor() {
@@ -201,8 +201,8 @@ module.exports = class Interceptor extends Events {
 
 				if (isDebugging) {
 					let rawEMsg = data.readInt32LE(0);
-					let eMsg = rawEMsg & ~0x80000000;
-					let isProtobuf = !!(rawEMsg & 0x80000000);
+					let eMsg = rawEMsg & ~PROTO_MASK;
+					let isProtobuf = !!(rawEMsg & PROTO_MASK);
 
 					console.log("Server -> Client " + data.length + " bytes (" + eMsg + " - " + (isProtobuf ? "IsProto" : "IsNotProto") + ")");
 				}
